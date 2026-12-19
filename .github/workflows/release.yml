@@ -20,6 +20,8 @@ jobs:
 
       - name: Build app
         run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
           xcodebuild \
             -project MacCleanAI.xcodeproj \
             -scheme MacCleanAI \
@@ -28,40 +30,143 @@ jobs:
             CODE_SIGN_IDENTITY=- \
             build
 
-      - name: Package app
+      - name: Sign and notarize app when credentials are configured
+        id: signing
+        env:
+          DEVELOPER_ID_APPLICATION_P12_BASE64: ${{ secrets.DEVELOPER_ID_APPLICATION_P12_BASE64 }}
+          DEVELOPER_ID_APPLICATION_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_APPLICATION_P12_PASSWORD }}
+          DEVELOPER_ID_APPLICATION_IDENTITY: ${{ secrets.DEVELOPER_ID_APPLICATION_IDENTITY }}
+          APPLE_NOTARY_KEY_BASE64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
         run: |
+          if [ -z "$DEVELOPER_ID_APPLICATION_P12_BASE64" ] || \
+             [ -z "$DEVELOPER_ID_APPLICATION_P12_PASSWORD" ] || \
+             [ -z "$DEVELOPER_ID_APPLICATION_IDENTITY" ] || \
+             [ -z "$APPLE_NOTARY_KEY_BASE64" ] || \
+             [ -z "$APPLE_NOTARY_KEY_ID" ] || \
+             [ -z "$APPLE_NOTARY_ISSUER_ID" ]; then
+            echo "notarized=false" >> "$GITHUB_OUTPUT"
+            echo "Developer ID or notarization secrets are missing; this release will be unsigned."
+            exit 0
+          fi
+
+          echo "notarized=true" >> "$GITHUB_OUTPUT"
+          KEYCHAIN_PATH="$RUNNER_TEMP/maccleanai-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          CERTIFICATE_PATH="$RUNNER_TEMP/developer-id.p12"
+          NOTARY_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release/MacCleanAI.app"
+
+          printf '%s' "$DEVELOPER_ID_APPLICATION_P12_BASE64" | base64 --decode > "$CERTIFICATE_PATH"
+          printf '%s' "$APPLE_NOTARY_KEY_BASE64" | base64 --decode > "$NOTARY_KEY_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" -k "$KEYCHAIN_PATH" -P "$DEVELOPER_ID_APPLICATION_P12_PASSWORD" -T /usr/bin/codesign
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID_APPLICATION_IDENTITY" "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$RUNNER_TEMP/notary-upload.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notary-upload.zip" \
+            --key "$NOTARY_KEY_PATH" \
+            --key-id "$APPLE_NOTARY_KEY_ID" \
+            --issuer "$APPLE_NOTARY_ISSUER_ID" \
+            --wait
+          xcrun stapler staple "$APP_PATH"
+          xcrun stapler validate "$APP_PATH"
+
+          rm -f "$CERTIFICATE_PATH" "$NOTARY_KEY_PATH" "$RUNNER_TEMP/notary-upload.zip"
+
+      - name: Package ZIP and disk image
+        env:
+          NOTARIZED: ${{ steps.signing.outputs.notarized }}
+          DEVELOPER_ID_APPLICATION_IDENTITY: ${{ secrets.DEVELOPER_ID_APPLICATION_IDENTITY }}
+          APPLE_NOTARY_KEY_BASE64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release/MacCleanAI.app"
           ditto -c -k --sequesterRsrc --keepParent \
-            "$RUNNER_TEMP/DerivedData/Build/Products/Release/MacCleanAI.app" \
+            "$APP_PATH" \
             "$RUNNER_TEMP/MacCleanAI.zip"
+
+          mkdir -p "$RUNNER_TEMP/dmg-root"
+          ditto "$APP_PATH" "$RUNNER_TEMP/dmg-root/MacCleanAI.app"
+          ln -s /Applications "$RUNNER_TEMP/dmg-root/Applications"
+          hdiutil create -volname "MacCleanAI" \
+            -srcfolder "$RUNNER_TEMP/dmg-root" \
+            -ov -format UDZO "$RUNNER_TEMP/MacCleanAI.dmg"
+
+          if [ "$NOTARIZED" = "true" ]; then
+            NOTARY_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+            printf '%s' "$APPLE_NOTARY_KEY_BASE64" | base64 --decode > "$NOTARY_KEY_PATH"
+            codesign --force --timestamp --sign "$DEVELOPER_ID_APPLICATION_IDENTITY" "$RUNNER_TEMP/MacCleanAI.dmg"
+            xcrun notarytool submit "$RUNNER_TEMP/MacCleanAI.dmg" \
+              --key "$NOTARY_KEY_PATH" \
+              --key-id "$APPLE_NOTARY_KEY_ID" \
+              --issuer "$APPLE_NOTARY_ISSUER_ID" \
+              --wait
+            xcrun stapler staple "$RUNNER_TEMP/MacCleanAI.dmg"
+            xcrun stapler validate "$RUNNER_TEMP/MacCleanAI.dmg"
+            rm -f "$NOTARY_KEY_PATH"
+            security delete-keychain "$RUNNER_TEMP/maccleanai-signing.keychain-db"
+          fi
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/MacCleanAI.zip" --title "MacCleanAI $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/MacCleanAI.zip" "$RUNNER_TEMP/MacCleanAI.dmg" --title "MacCleanAI $GITHUB_REF_NAME" --generate-notes
 
       - name: Update Homebrew Cask on main
+        env:
+          NOTARIZED: ${{ steps.signing.outputs.notarized }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           SHA256="$(shasum -a 256 "$RUNNER_TEMP/MacCleanAI.zip" | awk '{print $1}')"
           git fetch origin main
           git switch --force-create main origin/main
-          python3 - "$VERSION" "$SHA256" Casks/maccleanai.rb <<'PY'
+          python3 - "$VERSION" "$SHA256" "$NOTARIZED" Casks/maccleanai.rb README.md <<'PY'
           import pathlib
           import re
           import sys
 
-          version, checksum, path = sys.argv[1:]
-          file = pathlib.Path(path)
-          source = file.read_text()
-          source, version_count = re.subn(r'^  version "[^"]+"$', f'  version "{version}"', source, count=1, flags=re.MULTILINE)
-          source, checksum_count = re.subn(r'^  sha256 "[0-9a-f]{64}"$', f'  sha256 "{checksum}"', source, count=1, flags=re.MULTILINE)
+          version, checksum, notarized, cask_path, readme_path = sys.argv[1:]
+          cask_file = pathlib.Path(cask_path)
+          cask = cask_file.read_text()
+          cask, version_count = re.subn(r'^  version "[^"]+"$', f'  version "{version}"', cask, count=1, flags=re.MULTILINE)
+          cask, checksum_count = re.subn(r'^  sha256 "[0-9a-f]{64}"$', f'  sha256 "{checksum}"', cask, count=1, flags=re.MULTILINE)
           if version_count != 1 or checksum_count != 1:
               raise SystemExit("Could not update the Homebrew Cask version and checksum")
-          file.write_text(source)
+          if notarized == "true":
+              cask, _ = re.subn(r'\n  caveats <<~EOS\n.*?\n  EOS\n', '\n', cask, count=1, flags=re.DOTALL)
+          cask_file.write_text(cask)
+
+          readme_file = pathlib.Path(readme_path)
+          readme = readme_file.read_text()
+          status = (
+              "**Gatekeeper status:** This release is Developer ID signed and notarized by Apple. "
+              "Download the DMG from the Releases page and drag MacCleanAI to Applications."
+              if notarized == "true"
+              else "**Gatekeeper status:** This release is not signed or notarized. macOS may block its first launch. "
+                   "The maintainer can enable signing for future releases by following the instructions below."
+          )
+          readme, status_count = re.subn(
+              r'<!-- release-signing-status:start -->.*?<!-- release-signing-status:end -->',
+              f'<!-- release-signing-status:start -->\n{status}\n<!-- release-signing-status:end -->',
+              readme,
+              count=1,
+              flags=re.DOTALL,
+          )
+          if status_count != 1:
+              raise SystemExit("Could not update the README Gatekeeper status")
+          readme_file.write_text(readme)
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/maccleanai.rb
+          git add Casks/maccleanai.rb README.md
           if ! git diff --cached --quiet; then
             git commit -m "Update Homebrew Cask to $VERSION [skip ci]"
             git push origin main

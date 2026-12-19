@@ -1,28 +1,22 @@
 # MacCleanAI
 
-MacCleanAI is an open source macOS maintenance app for reviewing local cleanup opportunities, checking Homebrew updates, and getting practical maintenance guidance. It is an independent project and is not affiliated with or endorsed by MacPaw or the makers of CleanMyMac.
+MacCleanAI is an open source macOS maintenance app for reviewing cleanup opportunities, checking Homebrew updates, and getting practical maintenance guidance. It is independent and is not affiliated with or endorsed by MacPaw or the makers of CleanMyMac.
 
-## Features
+## Install MacCleanAI
 
-- Scan user caches, logs, Xcode Derived Data, crash reports, and Trash, then review findings before cleanup. Selected items are moved to macOS Trash.
-- Find installed apps in /Applications and ~/Applications.
-- Check Homebrew formulae and casks for updates, review selections, and ask Homebrew to upgrade only after confirmation.
-- Review Homebrew tap trust and remove a confirmed unavailable tap. MacCleanAI never automatically trusts a tap or bypasses Homebrew's trust checks.
-- Get local maintenance guidance. On supported Macs, Ask MacCleanAI can use Apple's on-device Foundation Model; only scan category totals are provided to the model.
-- Review storage, privacy, performance, and clutter guidance.
+You do not need Xcode to install or use a release build.
 
-MacCleanAI does not require a paid AI subscription. Its local advisor works without Apple Intelligence. The on-device model requires macOS 26 or later, compatible Apple Intelligence hardware, and an available system model.
+1. Open [Releases](https://github.com/Vignesh-Nataraj/MacCleanAI/releases/latest) and download `MacCleanAI.dmg`.
+2. Open the disk image and drag **MacCleanAI** to **Applications**.
+3. Eject the disk image, then open MacCleanAI from Applications.
 
-## Requirements
-
-- macOS 14 or later
-- Apple Silicon or Intel Mac
-- Xcode 15 or later to build from source
-- Homebrew installed separately to use the Homebrew updater
+<!-- release-signing-status:start -->
+**Gatekeeper status:** The current release is not signed or notarized yet. macOS may block its first launch. The release workflow can sign and notarize future builds after the maintainer configures the Apple Developer credentials described below.
+<!-- release-signing-status:end -->
 
 ## Install with Homebrew
 
-The Homebrew Cask is maintained in this repository. Add the tap and install the current release:
+Homebrew is an alternative install and update path. On current Homebrew versions, explicitly trust the individual cask before installing it:
 
 ```sh
 brew tap Vignesh-Nataraj/maccleanai https://github.com/Vignesh-Nataraj/MacCleanAI
@@ -30,27 +24,36 @@ brew trust --cask Vignesh-Nataraj/maccleanai/maccleanai
 brew install --cask Vignesh-Nataraj/maccleanai/maccleanai
 ```
 
-The trust command is needed on Homebrew versions that require explicit trust for third-party taps. It trusts only this cask, not every current or future package in the tap.
+This trusts only the MacCleanAI cask in this third-party tap. Homebrew tap trust and macOS Gatekeeper are separate checks: an unsigned app may still need approval from macOS on first launch.
 
-The release build is currently unsigned and not notarized. On first launch, macOS may block it. In Finder, Control-click MacCleanAI.app, choose Open, then confirm. Review the source and release before installing. A signed and notarized release may be provided in a future version.
-
-To update:
+To update and uninstall:
 
 ```sh
 brew update
 brew upgrade --cask maccleanai
-```
-
-To uninstall:
-
-```sh
 brew uninstall --cask maccleanai
-brew untap Vignesh-Nataraj/maccleanai
 ```
 
-## Build from source
+## Requirements
 
-Open MacCleanAI.xcodeproj in Xcode and run the MacCleanAI scheme, or build from Terminal:
+- macOS 14 or later
+- Apple Silicon or Intel Mac
+- Homebrew is needed only for the Homebrew install or updater feature
+
+Ask MacCleanAI has a local advisor and does not require a paid AI subscription. Apple's on-device Foundation Model requires macOS 26 or later, compatible Apple Intelligence hardware, and an available system model.
+
+## Features
+
+- Scan user caches, logs, Xcode Derived Data, crash reports, and Trash, then review findings before cleanup. Selected items are moved to macOS Trash.
+- Find installed apps in `/Applications` and `~/Applications`.
+- Check Homebrew formulae and casks for updates, review selections, and run upgrades only after confirmation.
+- Review Homebrew tap trust and remove a confirmed unavailable tap. MacCleanAI never automatically trusts a tap or bypasses Homebrew trust checks.
+- Get local maintenance guidance. On supported Macs, Ask MacCleanAI can use Apple's on-device Foundation Model; it receives scan category totals rather than file paths or names.
+- Review storage, privacy, performance, and clutter guidance.
+
+## For contributors: build from source
+
+End users do not need these tools. To build the source, use Xcode 26 or later and macOS 14 or later:
 
 ```sh
 xcodebuild -project MacCleanAI.xcodeproj -scheme MacCleanAI -configuration Debug build
@@ -63,11 +66,28 @@ Create a launchable app bundle:
 open /tmp/MacCleanAI.app
 ```
 
-Package.swift is also provided for Swift Package Manager builds.
+`Package.swift` is also provided for Swift Package Manager builds.
+
+## For maintainers: enable signed and notarized releases
+
+The current build machine has no Developer ID Application identity, so the published build is unsigned. Apple issues Developer ID certificates to members of the Apple Developer Program or Apple Developer Enterprise Program. A DMG makes installation easier, but signing and notarization are what let Gatekeeper recognize and verify a release distributed outside the App Store.
+
+The GitHub Actions release workflow automatically signs the app, submits it to Apple's notary service, staples the tickets, and packages both a ZIP and DMG when all of these repository Actions secrets are configured:
+
+- `DEVELOPER_ID_APPLICATION_P12_BASE64` — base64 encoded Developer ID Application certificate exported as `.p12`
+- `DEVELOPER_ID_APPLICATION_P12_PASSWORD` — password used when exporting the `.p12`
+- `DEVELOPER_ID_APPLICATION_IDENTITY` — certificate identity shown by Keychain Access (including the Team ID)
+- `APPLE_NOTARY_KEY_BASE64` — base64 encoded App Store Connect API `.p8` key authorized for notarization
+- `APPLE_NOTARY_KEY_ID` — API key ID
+- `APPLE_NOTARY_ISSUER_ID` — issuer ID
+
+Add these under the repository's **Settings → Secrets and variables → Actions**. Keep the certificate and API private key private; never commit them to the repository. After adding them, publish a new `v*` tag to create a signed release. The workflow updates the Homebrew cask version and SHA-256 checksum from the resulting ZIP.
+
+Apple's guides: [Developer ID certificates](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/) and [notarizing macOS software](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
 
 ## Privacy and safety
 
-Scans read only the locations listed above. Cleanup is separate from scanning and moves the selected items to Trash. Review paths and sizes before cleaning. The app does not install privileged helpers or request Full Disk Access.
+Scans read only the locations listed above. Cleanup is separate from scanning and moves selected items to Trash. Review paths and sizes before cleaning. The app does not install privileged helpers or request Full Disk Access.
 
 Homebrew checks and upgrades run only when you request them. Upgrades can download or compile software and use network, CPU, and battery. Homebrew tap code runs with your user permissions; trust third-party sources only when you understand and trust their maintainers.
 
@@ -79,4 +99,4 @@ Bug reports, fixes, and documentation improvements are welcome. Please include y
 
 ## License
 
-MacCleanAI is released under the MIT License. See LICENSE.
+MacCleanAI is released under the MIT License. See [LICENSE](LICENSE).
