@@ -13,3 +13,5 @@ Thanks for helping improve MacCleanAI. Please open an issue before starting a la
 ## Reporting bugs
 
 Include the macOS version, Mac architecture, steps to reproduce, and the observed behavior. Remove private file names and paths from screenshots and logs before sharing them publicly.
+
+For suspected security vulnerabilities, follow [SECURITY.md](SECURITY.md) and report them privately instead of opening a public issue.

@@ -5,6 +5,7 @@ struct MainWindowView: View {
     @StateObject private var scanner = ScanCoordinator()
     @StateObject private var assistant = AssistantViewModel()
     @State private var showAssistant = false
+    @State private var showPrivacyDetails = false
 
     var body: some View {
         ZStack {
@@ -42,6 +43,9 @@ struct MainWindowView: View {
         .preferredColorScheme(.dark)
         .animation(.spring(response: 0.45, dampingFraction: 0.82), value: selection)
         .animation(.spring(response: 0.45, dampingFraction: 0.82), value: showAssistant)
+        .sheet(isPresented: $showPrivacyDetails) {
+            PrivacyDetailsView().frame(minWidth: 520, idealWidth: 560, minHeight: 470)
+        }
     }
 
     private var sidebar: some View {
@@ -109,10 +113,14 @@ struct MainWindowView: View {
 
     private var toolbar: some View {
         HStack {
-            HStack(spacing: 6) {
-                Circle().fill(Color(hex: 0x43D9A3)).frame(width: 6, height: 6)
-                Text("Mac is in good shape").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75))
-            }
+            Button { showPrivacyDetails = true } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "lock.shield.fill").foregroundStyle(Theme.protection[0])
+                    Text("Private by default").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.82))
+                    Text("·").foregroundStyle(Theme.muted)
+                    Text("No background network checks").font(.system(size: 10)).foregroundStyle(Theme.muted)
+                }
+            }.buttonStyle(.plain).help("See when MacCleanAI uses the network")
             Spacer()
             HStack(spacing: 8) {
                 UtilityPill(icon: "internaldrive", title: "Macintosh HD", value: availableSpace)
@@ -193,3 +201,45 @@ struct CosmicBackground: View {
 }
 
 #Preview { MainWindowView() }
+
+private struct PrivacyDetailsView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                GradientIcon(symbol: "lock.shield.fill", colors: Theme.protection, size: 40)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Privacy by default").font(.system(size: 19, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                    Text("MacCleanAI works locally. Network actions are user-initiated.").font(.system(size: 11)).foregroundStyle(Theme.muted)
+                }
+            }
+            privacyRow("Local scan", "Reads only ~/Library/Caches, ~/Library/Logs, ~/Library/Developer/Xcode/DerivedData, ~/Library/Application Support/CrashReporter, and ~/.Trash. Scanning does not contact a server.")
+            privacyRow("Homebrew", "Checking for updates refreshes Homebrew metadata over the network only when you press Check for Updates. Upgrades and trust changes run only after you choose them.")
+            privacyRow("AI assistance", "Built-in guidance works without a network or subscription. When macOS reports Apple’s Foundation Model ready, MacCleanAI can use it on-device with category totals, not file names or paths. macOS may need to download or prepare its model.")
+            privacyRow("App updates and telemetry", "MacCleanAI does not check for its own updates in the background and does not send usage telemetry. Visit the release page when you want to check for an update.")
+            Spacer(minLength: 0)
+            HStack {
+                Text("No Full Disk Access. No privileged helper.").font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.protection[0])
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 15).frame(height: 30).background(.white.opacity(0.1), in: Capsule())
+            }
+        }
+        .padding(22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(CosmicBackground())
+    }
+
+    @Environment(\.dismiss) private var dismiss
+
+    private func privacyRow(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+            Text(detail).font(.system(size: 10)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(11).frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.07), lineWidth: 1))
+    }
+}
+
+#Preview { PrivacyDetailsView() }

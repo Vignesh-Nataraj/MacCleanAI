@@ -7,6 +7,25 @@ struct ScanFinding: Identifiable, Hashable, Sendable {
     let category: String
     let path: String
     let bytes: Int64
+
+    var reviewLabel: String {
+        switch category {
+        case "Xcode Derived Data": "Rebuildable"
+        case "App Logs", "Crash Reports": "Keep for review"
+        case "Trash": "Already in Trash"
+        default: "Review first"
+        }
+    }
+
+    var reviewNote: String {
+        switch category {
+        case "Xcode Derived Data": "Xcode can recreate build files; the next build may take longer."
+        case "App Logs": "Logs can help troubleshoot app problems. Remove only if you do not need them."
+        case "Crash Reports": "Diagnostic reports may help an app developer investigate a crash."
+        case "Trash": "These items are already in Trash. Empty it in Finder when you are sure."
+        default: "Cache data is often recreated, but clearing it can reset temporary app state."
+        }
+    }
 }
 
 @MainActor
@@ -21,12 +40,28 @@ final class ScanCoordinator: ObservableObject {
     private var scanTask: Task<[ScanFinding], Never>?
 
     var totalBytes: Int64 { findings.reduce(0) { $0 + $1.bytes } }
+    var reviewableFindings: [ScanFinding] { findings.filter { $0.category != "Trash" } }
+    var reviewableBytes: Int64 { reviewableFindings.reduce(0) { $0 + $1.bytes } }
     var selectedBytes: Int64 { findings.filter { selectedPaths.contains($0.path) }.reduce(0) { $0 + $1.bytes } }
 
     func toggle(_ finding: ScanFinding) {
         guard finding.category != "Trash" else { return }
         if selectedPaths.contains(finding.path) { selectedPaths.remove(finding.path) }
         else { selectedPaths.insert(finding.path) }
+    }
+
+    var selectableFindings: [ScanFinding] { findings.filter { $0.category != "Trash" } }
+
+    var allSelectableFindingsSelected: Bool {
+        !selectableFindings.isEmpty && selectableFindings.allSatisfy { selectedPaths.contains($0.path) }
+    }
+
+    func toggleAllSelectableFindings() {
+        if allSelectableFindingsSelected {
+            selectedPaths.removeAll()
+        } else {
+            selectedPaths = Set(selectableFindings.map(\.path))
+        }
     }
 
     func startScan() {
@@ -43,7 +78,8 @@ final class ScanCoordinator: ObservableObject {
             let found = await worker.value
             guard state == .scanning else { return }
             findings = found.sorted { $0.bytes > $1.bytes }
-            selectedPaths = Set(found.filter { $0.category != "Trash" }.map(\.path))
+            // Keep destructive actions opt-in. Users choose items after reviewing their paths and notes.
+            selectedPaths = []
             progress = 1
             state = .results
         }

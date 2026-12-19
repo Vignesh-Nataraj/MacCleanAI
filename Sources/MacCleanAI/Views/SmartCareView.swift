@@ -47,7 +47,7 @@ struct SmartCareView: View {
             Text("Smart Care")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .tracking(-0.8).foregroundStyle(.white)
-            Text("A thoughtful checkup for a Mac that feels like new.")
+            Text("Review storage findings and Homebrew updates, with every cleanup choice in your hands.")
                 .font(.system(size: 13, weight: .regular)).foregroundStyle(Theme.muted)
                 .padding(.top, 7)
             HStack(spacing: 9) {
@@ -102,9 +102,9 @@ struct SmartCareView: View {
                     Image(systemName: "checkmark").font(.system(size: 23, weight: .semibold)).foregroundStyle(Theme.smartCare[0])
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(scanner.totalBytes > 0 ? "Your Mac is ready for a refresh" : "Your Mac looks tidy")
+                    Text(scanner.reviewableBytes > 0 ? "Your scan is ready to review" : "Your Mac looks tidy")
                         .font(.system(size: 22, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                    Text(scanner.findings.isEmpty ? "No cleanup items found in the scanned locations." : "We found items you can review before moving them to Trash.")
+                    Text(scanner.reviewableFindings.isEmpty ? "No cleanup candidates found in the scanned locations." : "Review the paths and notes before choosing anything to move to Trash.")
                         .font(.system(size: 11)).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 4)
@@ -113,19 +113,23 @@ struct SmartCareView: View {
             HStack(spacing: 6) { Image(systemName: "checkmark.shield.fill").foregroundStyle(Theme.protection[0]); Text("Nothing is removed without your review").foregroundStyle(Theme.muted) }
                 .font(.system(size: 10, weight: .medium))
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
-                resultCard(.cleanup, metric: formattedBytes(scanner.totalBytes), caption: "reviewable clutter", note: "\(scanner.findings.count) items", percentage: min(1, Double(scanner.totalBytes) / 5_000_000_000))
+                resultCard(.cleanup, metric: formattedBytes(scanner.reviewableBytes), caption: "estimated reviewable size", note: "\(scanner.reviewableFindings.count) items · none selected", percentage: min(1, Double(scanner.reviewableBytes) / 5_000_000_000))
                 resultCard(.protection, metric: "Private", caption: "local scan", note: "No upload", percentage: 1)
-                resultCard(.performance, metric: "Ready", caption: "maintenance", note: "Review tips", percentage: 0.8)
-                resultCard(.applications, metric: "Apps", caption: "uninstaller", note: "Review apps", percentage: 0.7)
+                resultCard(.performance, metric: "macOS", caption: "resource tools", note: "Activity Monitor", percentage: 0.8)
+                resultCard(.applications, metric: "Apps", caption: "installed apps", note: "App bundle only", percentage: 0.7)
                 resultCard(.clutter, metric: "Files", caption: "space review", note: "Find large files", percentage: 0.55)
                 resultCard(.copilot, metric: "AI tips", caption: "on your Mac", note: "Ask Copilot", percentage: 0.92)
             }
-            if scanner.totalBytes > 0 {
-                HStack(spacing: 8) { Image(systemName: "externaldrive").foregroundStyle(Theme.cleanup[0]); Text("Potential space to review").foregroundStyle(Theme.muted); Spacer(); Text(formattedBytes(scanner.totalBytes)).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white) }
+            if scanner.reviewableBytes > 0 {
+                HStack(spacing: 8) { Image(systemName: "externaldrive").foregroundStyle(Theme.cleanup[0]); Text("Estimated size of reviewable items").foregroundStyle(Theme.muted); Spacer(); Text(formattedBytes(scanner.reviewableBytes)).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white) }
                     .padding(.horizontal, 14).padding(.vertical, 12).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 11))
             }
-            HStack { Spacer(); Button { showCleanConfirmation = true } label: { HStack(spacing: 8) { Image(systemName: "sparkles"); Text("Run · Clean \(formattedBytes(scanner.selectedBytes))") }.font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42).background(LinearGradient(colors: Theme.smartCare, startPoint: .leading, endPoint: .trailing), in: Capsule()).shadow(color: Theme.smartCare[1].opacity(0.25), radius: 16, y: 5) }.buttonStyle(.plain).disabled(scanner.selectedBytes == 0).opacity(scanner.selectedBytes == 0 ? 0.45 : 1); Spacer() }
-            HStack { Spacer(); Text("Selected items are moved to Trash").font(.system(size: 9)).foregroundStyle(Theme.muted); Spacer() }
+            if scanner.selectedBytes == 0 && !scanner.reviewableFindings.isEmpty {
+                Text("Nothing is selected. Open Cleanup to review items and choose what, if anything, to move.")
+                    .font(.system(size: 9)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .center)
+            }
+            HStack { Spacer(); Button { showCleanConfirmation = true } label: { HStack(spacing: 8) { Image(systemName: "trash"); Text("Move selected to Trash · \(formattedBytes(scanner.selectedBytes))") }.font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42).background(LinearGradient(colors: Theme.smartCare, startPoint: .leading, endPoint: .trailing), in: Capsule()).shadow(color: Theme.smartCare[1].opacity(0.25), radius: 16, y: 5) }.buttonStyle(.plain).disabled(scanner.selectedBytes == 0).opacity(scanner.selectedBytes == 0 ? 0.45 : 1); Spacer() }
+            HStack { Spacer(); Text("Sizes are estimates; disk space is reclaimed after Trash is emptied in Finder.").font(.system(size: 9)).foregroundStyle(Theme.muted); Spacer() }
         }
         .padding(.top, 16)
     }

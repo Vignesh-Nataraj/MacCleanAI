@@ -62,16 +62,18 @@ brew uninstall --cask maccleanai
 - Apple Silicon or Intel Mac
 - Homebrew is needed only for the Homebrew install or updater feature
 
-Ask MacCleanAI has a local advisor and does not require a paid AI subscription. Apple's on-device Foundation Model requires macOS 26 or later, compatible Apple Intelligence hardware, and an available system model.
+Ask MacCleanAI has a local advisor and does not require a paid AI subscription. Apple's on-device Foundation Model requires macOS 26 or later, compatible Apple Intelligence hardware, and an available system model. If macOS is still preparing that model, the local advisor remains available; macOS may need internet to download or prepare its model.
 
 ## Features
 
-- Scan user caches, logs, Xcode Derived Data, crash reports, and Trash, then review findings before cleanup. Selected items are moved to macOS Trash.
+- Scan user caches, logs, Xcode Derived Data, crash reports, and Trash. Findings start unselected and include a path, size estimate, and category-specific review note; you choose each item before moving it to macOS Trash.
+- Distinguish estimated sizes from reclaimed storage: moving an item to Trash does not free disk space until you empty Trash in Finder.
 - Find installed apps in `/Applications` and `~/Applications`.
 - Check Homebrew formulae and casks for updates, review selections, and run upgrades only after confirmation.
 - Review Homebrew tap trust and remove a confirmed unavailable tap. MacCleanAI never automatically trusts a tap or bypasses Homebrew trust checks.
 - Get local maintenance guidance. On supported Macs, Ask MacCleanAI can use Apple's on-device Foundation Model; it receives scan category totals rather than file paths or names.
-- Review storage, privacy, performance, and clutter guidance.
+- Open macOS Activity Monitor for live performance details instead of claiming to force-free memory or speed up the Mac.
+- Review app bundles and send a selected app to Trash without removing related support files.
 
 ## For contributors: build from source
 
@@ -109,11 +111,15 @@ Apple's guides: [Developer ID certificates](https://developer.apple.com/help/acc
 
 ## Privacy and safety
 
-Scans read only the locations listed above. Cleanup is separate from scanning and moves selected items to Trash. Review paths and sizes before cleaning. The app does not install privileged helpers or request Full Disk Access.
+Scans read only the locations listed above. Cleanup is separate from scanning; nothing is selected automatically, and selected items are moved to Trash. Review paths, sizes, and item-specific notes before choosing what to remove. The app does not install privileged helpers or request Full Disk Access.
 
-Homebrew checks and upgrades run only when you request them. Upgrades can download or compile software and use network, CPU, and battery. Homebrew tap code runs with your user permissions; trust third-party sources only when you understand and trust their maintainers.
+Scanning, reviewing findings, and moving selected items to Trash work offline. MacCleanAI does not run background scans, make background network checks, or send usage telemetry.
 
-AI prompts and scan summaries are processed locally. The app does not send them to MacCleanAI servers.
+Homebrew checks, upgrades, and trust changes run only when you request them. Checking refreshes Homebrew metadata over the network. Upgrades can download or compile software and use network, CPU, and battery. Homebrew tap code runs with your user permissions; trust third-party sources only when you understand and trust their maintainers.
+
+The built-in AI advisor is local. When Apple's Foundation Model is available, it runs on-device and receives scan category totals, not file names or paths. MacCleanAI does not check for its own updates in the background; use the release page when you want to check for a new version. AI prompts and scan summaries are not sent to MacCleanAI servers.
+
+Read the [Security Policy](SECURITY.md) for vulnerability reporting and the app's current security boundaries.
 
 ## Contributing
 

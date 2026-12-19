@@ -105,6 +105,19 @@ struct SectionDetailView: View {
                     }
                 Button { onAskAI(query.isEmpty ? "What can I safely remove?" : "Help me find and review items matching: \(query)") } label: { HStack(spacing: 5) { Image(systemName: "sparkles"); Text("Ask AI") }.font(.system(size: 10, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 10).frame(height: 29).background(LinearGradient(colors: Theme.assistant, startPoint: .leading, endPoint: .trailing), in: Capsule()) }.buttonStyle(.plain)
             }
+            if section == .cleanup && !scanner.findings.isEmpty {
+                HStack(spacing: 8) {
+                    Text("Review each item before selecting it. Nothing is selected automatically.")
+                        .font(.system(size: 9)).foregroundStyle(Theme.muted)
+                    Spacer()
+                    Button(scanner.allSelectableFindingsSelected ? "Clear selection" : "Select all") {
+                        scanner.toggleAllSelectableFindings()
+                    }
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(section.colors.first ?? .white)
+                    .buttonStyle(.plain)
+                }
+            }
             HStack { Text(section == .applications ? "APP" : "NAME"); Spacer(); Text("STATUS").frame(width: 95, alignment: .leading); Text("SIZE").frame(width: 70, alignment: .trailing) }
                 .font(.system(size: 8, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(.white.opacity(0.35)).padding(.horizontal, 12)
             ScrollView {
@@ -166,20 +179,48 @@ struct SectionDetailView: View {
             ForEach(visible) { finding in
                 HStack(spacing: 11) {
                     GradientIcon(symbol: iconFor(finding.category), colors: section.colors, size: 30)
-                    VStack(alignment: .leading, spacing: 3) { Text(finding.title).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white); Text(finding.path.replacingOccurrences(of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~")).font(.system(size: 8, design: .monospaced)).foregroundStyle(Theme.muted).lineLimit(1) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(finding.title).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
+                        Text(finding.path.replacingOccurrences(of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~"))
+                            .font(.system(size: 8, design: .monospaced)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(finding.reviewNote).font(.system(size: 8)).foregroundStyle(Theme.muted.opacity(0.9)).lineLimit(1)
+                    }
                     Spacer(minLength: 4)
-                    Text(finding.category == "Trash" ? "Caution" : "Safe to review").font(.system(size: 8, weight: .medium)).foregroundStyle(finding.category == "Trash" ? Theme.performance[0] : Theme.protection[0]).frame(width: 95, alignment: .leading)
+                    Text(finding.reviewLabel).font(.system(size: 8, weight: .medium)).foregroundStyle(finding.category == "Trash" || finding.category == "App Logs" || finding.category == "Crash Reports" ? Theme.performance[0] : Theme.protection[0]).frame(width: 95, alignment: .leading)
                     Text(formattedBytes(finding.bytes)).font(.system(size: 9, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.85)).frame(width: 70, alignment: .trailing)
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: finding.path)])
+                    } label: {
+                        Image(systemName: "folder").font(.system(size: 10)).foregroundStyle(.white.opacity(0.72))
+                            .frame(width: 23, height: 23).background(.white.opacity(0.05), in: Circle())
+                    }.buttonStyle(.plain).help("Show in Finder")
                     Button { onAskAI("Is this item safe to remove: \(finding.title) in category \(finding.category)?") } label: { Image(systemName: "sparkles").font(.system(size: 10)).foregroundStyle(Theme.assistant[0]).frame(width: 23, height: 23).background(.white.opacity(0.05), in: Circle()) }.buttonStyle(.plain)
                     Button { scanner.toggle(finding) } label: { Image(systemName: finding.category == "Trash" ? "minus.circle" : (scanner.selectedPaths.contains(finding.path) ? "checkmark.circle.fill" : "circle")).foregroundStyle(scanner.selectedPaths.contains(finding.path) ? (section.colors.first ?? .white) : .white.opacity(0.25)) }.buttonStyle(.plain).disabled(finding.category == "Trash")
-                }.padding(.horizontal, 10).frame(height: 48).background(.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 10))
+                }.padding(.horizontal, 10).frame(height: 59).background(.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 10))
             }
         }
     }
 
     private var performanceRows: some View {
-        ForEach(Array([("Free up memory", "Close inactive apps to reduce memory pressure", "bolt.fill"), ("Flush DNS cache", "Refresh cached network lookups", "network"), ("Run maintenance scripts", "macOS scheduled cleanup tasks", "wrench.and.screwdriver.fill")].filter { matches("\($0.0) \($0.1)") }.enumerated()), id: \.offset) { _, item in
-            GlassCard(padding: 13) { HStack(spacing: 12) { GradientIcon(symbol: item.2, colors: section.colors); VStack(alignment: .leading, spacing: 4) { Text(item.0).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white); Text(item.1).font(.system(size: 9)).foregroundStyle(Theme.muted) }; Spacer(); Button { onAskAI("How does \(item.0) work, and is it safe?") } label: { Image(systemName: "sparkles").foregroundStyle(Theme.assistant[0]) }.buttonStyle(.plain); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted) } }
+        GlassCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 11) {
+                    GradientIcon(symbol: "waveform.path.ecg", colors: section.colors)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Check performance with macOS").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                        Text("macOS manages memory automatically. Forcing apps to release memory can make them reload data; it does not guarantee a speed improvement.")
+                            .font(.system(size: 9)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Button {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
+                } label: {
+                    Label("Open Activity Monitor", systemImage: "arrow.up.forward.app")
+                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 11).frame(height: 29)
+                        .background(.white.opacity(0.07), in: Capsule())
+                }.buttonStyle(.plain)
+            }
         }
     }
 
@@ -234,7 +275,7 @@ struct SectionDetailView: View {
 
     private var footerText: String {
         switch section {
-        case .cleanup: "Items are moved to Trash so they can be restored."
+        case .cleanup: "Sizes are estimates. Space is reclaimed after you empty Trash in Finder."
         case .protection: "Privacy checks stay on your Mac."
         case .performance: "Review each action before you run it."
         case .applications: "Select an app to review its related files."
