@@ -4,11 +4,31 @@ MacCleanAI is an open source macOS maintenance app for reviewing cleanup opportu
 
 ## Install MacCleanAI
 
-You do not need Xcode to install or use a release build.
+Install the ready-to-use app from the official GitHub release. The steps below do not require Terminal.
 
-1. Open [Releases](https://github.com/Vignesh-Nataraj/MacCleanAI/releases/latest) and download `MacCleanAI.dmg`.
-2. Open the disk image and drag **MacCleanAI** to **Applications**.
-3. Eject the disk image, then open MacCleanAI from Applications.
+### Download and install
+
+1. Open the [latest MacCleanAI release](https://github.com/Vignesh-Nataraj/MacCleanAI/releases/latest).
+2. In the **Assets** section, download **MacCleanAI.dmg**. Choose the `.dmg` file, not either of the **Source code** downloads.
+3. Open Finder, select **Downloads**, and double-click **MacCleanAI.dmg**. A Finder window for MacCleanAI will open.
+4. In that window, drag the **MacCleanAI** app onto the **Applications** folder (or its shortcut). Wait for the copy to finish.
+5. In Finder’s sidebar, click the eject button next to **MacCleanAI** to close the disk image. The app is now installed in **Applications**; ejecting the disk image does not remove it.
+6. Open **Applications**, then double-click **MacCleanAI**.
+
+### If macOS asks whether you’re sure
+
+The current release is not signed or notarized, so macOS may show a warning the first time you open it. Only continue if you downloaded the disk image from the official [MacCleanAI GitHub releases](https://github.com/Vignesh-Nataraj/MacCleanAI/releases/latest).
+
+1. Open **Applications** in Finder.
+2. Control-click **MacCleanAI** (or right-click it), then choose **Open**.
+3. When macOS asks again, choose **Open**.
+
+You only need to do this the first time. If you see a different warning, stop and check that the app came from the official release page before opening it.
+
+### What you need
+
+- A Mac running macOS 14 or later, with Apple silicon or an Intel processor.
+- Homebrew is not needed to install the DMG. It is only needed for the Homebrew install option or MacCleanAI’s Homebrew updater feature.
 
 <!-- release-signing-status:start -->
 **Gatekeeper status:** Release `v0.1.2` is not signed or notarized yet. If macOS blocks it, Control-click `MacCleanAI.app` in Finder, choose **Open**, and confirm. This is a manual approval on that Mac. The release workflow can sign and notarize future builds after the maintainer configures the Apple Developer credentials below.
