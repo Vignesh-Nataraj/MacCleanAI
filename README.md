@@ -11,7 +11,7 @@ You do not need Xcode to install or use a release build.
 3. Eject the disk image, then open MacCleanAI from Applications.
 
 <!-- release-signing-status:start -->
-**Gatekeeper status:** This release is not signed or notarized. macOS may block its first launch. The maintainer can enable signing for future releases by following the instructions below.
+**Gatekeeper status:** Release `v0.1.2` is not signed or notarized yet. If macOS blocks it, Control-click `MacCleanAI.app` in Finder, choose **Open**, and confirm. This is a manual approval on that Mac. The release workflow can sign and notarize future builds after the maintainer configures the Apple Developer credentials below.
 <!-- release-signing-status:end -->
 
 ## Install with Homebrew
@@ -70,7 +70,7 @@ open /tmp/MacCleanAI.app
 
 ## For maintainers: enable signed and notarized releases
 
-The current build machine has no Developer ID Application identity, so the published build is unsigned. Apple issues Developer ID certificates to members of the Apple Developer Program or Apple Developer Enterprise Program. A DMG makes installation easier, but signing and notarization are what let Gatekeeper recognize and verify a release distributed outside the App Store.
+Release `v0.1.2` is unsigned because Developer ID Application and notarization credentials are not configured in GitHub Actions. Apple issues Developer ID certificates to members of the Apple Developer Program or Apple Developer Enterprise Program. A DMG makes installation easier, but signing and notarization are what let Gatekeeper recognize and verify a release distributed outside the App Store.
 
 The GitHub Actions release workflow automatically signs the app, submits it to Apple's notary service, staples the tickets, and packages both a ZIP and DMG when all of these repository Actions secrets are configured:
 
