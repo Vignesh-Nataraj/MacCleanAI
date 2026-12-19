@@ -4,12 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#13111c">
-    <meta name="description" content="MacCleanAI is a free, open-source Mac maintenance app. Review cleanup suggestions, manage Homebrew updates, and get private, on-device maintenance guidance.">
-    <meta property="og:title" content="MacCleanAI — A calmer way to care for your Mac">
-    <meta property="og:description" content="Open-source Mac maintenance with review-first cleanup, Homebrew updates, and on-device AI guidance.">
+    <meta name="description" content="MacCleanAI is free, open-source Mac maintenance with offline-ready scans and cleanup, no telemetry, on-demand Homebrew updates, and optional on-device AI.">
+    <meta property="og:title" content="MacCleanAI — Private, offline-ready Mac care">
+    <meta property="og:description" content="Review-first Mac cleanup that works offline. No telemetry or background network checks. Homebrew and optional on-device AI are clearly explained.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://vignesh-nataraj.github.io/MacCleanAI/assets/app-icon.png">
-    <title>MacCleanAI — A calmer way to care for your Mac</title>
+    <title>MacCleanAI — Private, offline-ready Mac care</title>
     <link rel="icon" type="image/png" href="assets/app-icon.png">
     <link rel="stylesheet" href="styles.css">
   </head>
@@ -34,15 +34,17 @@
     <main id="top">
       <section class="hero wrap">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-dot"></span> OPEN SOURCE · BUILT FOR MAC</div>
-          <h1>A little more room.<br><span>A lot more clarity.</span></h1>
-          <p class="hero-lede">A transparent Mac maintenance companion. Review local findings with clear paths and notes, choose what goes to Trash, manage Homebrew updates, and get guidance without sending scan details to a cloud.</p>
+          <div class="eyebrow"><span class="eyebrow-dot"></span> OPEN SOURCE · PRIVACY FIRST · BUILT FOR MAC</div>
+          <h1>Your Mac. Your data.<br><span>Care on your terms.</span></h1>
+          <p class="hero-lede">A privacy-first Mac companion. Scans, review, and cleanup work offline; nothing is selected automatically. No telemetry or background network checks. Homebrew uses the internet only when you choose an update action.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="https://github.com/Vignesh-Nataraj/MacCleanAI/releases/latest">Download for macOS <span aria-hidden="true">↓</span></a>
             <a class="button button-quiet" href="https://github.com/Vignesh-Nataraj/MacCleanAI">Explore the source <span aria-hidden="true">↗</span></a>
           </div>
           <div class="hero-meta">
             <span><i class="meta-check">✓</i> Free & open source</span>
+            <span><i class="meta-check">✓</i> Offline-ready core</span>
+            <span><i class="meta-check">✓</i> No telemetry</span>
             <span><i class="meta-check">✓</i> macOS 14+</span>
             <span><i class="meta-check">✓</i> Apple silicon & Intel</span>
           </div>
@@ -87,9 +89,9 @@
       </section>
 
       <section class="trust-strip wrap" aria-label="Product values">
-        <div><span class="trust-symbol">⌘</span><span><b>Made for macOS</b><small>A native SwiftUI app</small></span></div>
+        <div><span class="trust-symbol">⌘</span><span><b>Works offline</b><small>For scans and cleanup</small></span></div>
         <div><span class="trust-symbol trust-green">✓</span><span><b>Nothing selected by default</b><small>Review before moving to Trash</small></span></div>
-        <div><span class="trust-symbol trust-purple">◇</span><span><b>MIT licensed</b><small>Open code, open community</small></span></div>
+        <div><span class="trust-symbol trust-purple">◇</span><span><b>No telemetry</b><small>No background network checks</small></span></div>
       </section>
 
       <section class="features-section wrap" id="features">
@@ -129,9 +131,16 @@
       <section class="privacy-section wrap">
         <div class="privacy-orb" aria-hidden="true"><div>◉</div></div>
         <div class="privacy-copy">
-          <div class="eyebrow"><span class="eyebrow-dot green-dot"></span> YOUR MAC. YOUR CHOICES.</div>
-          <h2>Maintenance that<br><span>respects your space.</span></h2>
-          <p>MacCleanAI scans specific user-level locations. Every result starts unselected and includes a review note. It doesn’t install privileged helpers or ask for Full Disk Access. Items move to Trash only after you choose them; storage is reclaimed after you empty Trash in Finder.</p>
+          <div class="eyebrow"><span class="eyebrow-dot green-dot"></span> PRIVATE BY DEFAULT</div>
+          <h2>Your maintenance stays<br><span>on your Mac.</span></h2>
+          <p>MacCleanAI is designed to do its everyday work locally. You decide when it connects, what it inspects, and what it moves to Trash.</p>
+          <div class="privacy-points">
+            <article><span>⌘</span><div><b>Offline-ready</b><small>Scan, review, and clean without an internet connection.</small></div></article>
+            <article><span>◉</span><div><b>No tracking</b><small>No usage telemetry, background scans, or app update checks.</small></div></article>
+            <article><span>↗</span><div><b>Network only on request</b><small>Homebrew checks and upgrades connect only after you start them.</small></div></article>
+            <article><span>✧</span><div><b>Optional on-device AI</b><small>Apple’s model runs locally when available; the built-in advisor needs no AI subscription. macOS may need internet to prepare its model.</small></div></article>
+          </div>
+          <p class="privacy-footnote">No Full Disk Access. No privileged helper. Cleanup starts with nothing selected, and chosen items go to Trash.</p>
           <a class="text-link" href="https://github.com/Vignesh-Nataraj/MacCleanAI#privacy-and-safety">Read the privacy & safety notes <span>↗</span></a><br>
           <a class="text-link" href="https://github.com/Vignesh-Nataraj/MacCleanAI/blob/main/SECURITY.md">Read the security policy <span>↗</span></a>
         </div>
