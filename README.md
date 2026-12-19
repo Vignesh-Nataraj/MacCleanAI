@@ -2,6 +2,8 @@
 
 MacCleanAI is an open source macOS maintenance app for reviewing cleanup opportunities, checking Homebrew updates, and getting practical maintenance guidance. It is independent and is not affiliated with or endorsed by MacPaw or the makers of CleanMyMac.
 
+**[Visit the MacCleanAI website](https://vignesh-nataraj.github.io/MacCleanAI/)** for an overview of the app, features, privacy notes, and installation options.
+
 ## Install MacCleanAI
 
 Install the ready-to-use app from the official GitHub release. The steps below do not require Terminal.
