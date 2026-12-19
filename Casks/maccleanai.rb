@@ -1,6 +1,6 @@
 cask "maccleanai" do
-  version "0.1.1"
-  sha256 "29e9d9787cb66c085856109e2bd353641475b8f267200f2ecb86f3817c72615a"
+  version "0.1.2"
+  sha256 "39560394a9f1d90606cca1c4b86d65926e2aeccb1746c4cf63f87a7014a41f05"
 
   url "https://github.com/Vignesh-Nataraj/MacCleanAI/releases/download/v#{version}/MacCleanAI.zip"
   name "MacCleanAI"

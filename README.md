@@ -11,7 +11,7 @@ You do not need Xcode to install or use a release build.
 3. Eject the disk image, then open MacCleanAI from Applications.
 
 <!-- release-signing-status:start -->
-**Gatekeeper status:** The current release is not signed or notarized yet. macOS may block its first launch. The release workflow can sign and notarize future builds after the maintainer configures the Apple Developer credentials described below.
+**Gatekeeper status:** This release is not signed or notarized. macOS may block its first launch. The maintainer can enable signing for future releases by following the instructions below.
 <!-- release-signing-status:end -->
 
 ## Install with Homebrew
