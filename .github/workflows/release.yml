@@ -38,3 +38,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/MacCleanAI.zip" --title "MacCleanAI $GITHUB_REF_NAME" --generate-notes
+
+      - name: Update Homebrew Cask on main
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          SHA256="$(shasum -a 256 "$RUNNER_TEMP/MacCleanAI.zip" | awk '{print $1}')"
+          git fetch origin main
+          git switch --force-create main origin/main
+          python3 - "$VERSION" "$SHA256" Casks/maccleanai.rb <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          version, checksum, path = sys.argv[1:]
+          file = pathlib.Path(path)
+          source = file.read_text()
+          source, version_count = re.subn(r'^  version "[^"]+"$', f'  version "{version}"', source, count=1, flags=re.MULTILINE)
+          source, checksum_count = re.subn(r'^  sha256 "[0-9a-f]{64}"$', f'  sha256 "{checksum}"', source, count=1, flags=re.MULTILINE)
+          if version_count != 1 or checksum_count != 1:
+              raise SystemExit("Could not update the Homebrew Cask version and checksum")
+          file.write_text(source)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/maccleanai.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Homebrew Cask to $VERSION [skip ci]"
+            git push origin main
+          fi

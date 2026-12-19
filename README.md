@@ -22,7 +22,7 @@ MacCleanAI does not require a paid AI subscription. Its local advisor works with
 
 ## Install with Homebrew
 
-The Homebrew Cask is maintained in this repository. Once a tagged release is published, add this repository as a tap and install the app:
+The Homebrew Cask is maintained in this repository. Add the tap and install the current release:
 
 ```sh
 brew tap Vignesh-Nataraj/maccleanai https://github.com/Vignesh-Nataraj/MacCleanAI
