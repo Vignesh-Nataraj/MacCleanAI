@@ -26,8 +26,11 @@ The Homebrew Cask is maintained in this repository. Once a tagged release is pub
 
 ```sh
 brew tap Vignesh-Nataraj/maccleanai https://github.com/Vignesh-Nataraj/MacCleanAI
+brew trust --cask Vignesh-Nataraj/maccleanai/maccleanai
 brew install --cask Vignesh-Nataraj/maccleanai/maccleanai
 ```
+
+The trust command is needed on Homebrew versions that require explicit trust for third-party taps. It trusts only this cask, not every current or future package in the tap.
 
 The release build is currently unsigned and not notarized. On first launch, macOS may block it. In Finder, Control-click MacCleanAI.app, choose Open, then confirm. Review the source and release before installing. A signed and notarized release may be provided in a future version.
 
