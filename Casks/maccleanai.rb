@@ -7,7 +7,6 @@ cask "maccleanai" do
   desc "Open source macOS maintenance and cleanup app"
   homepage "https://github.com/Vignesh-Nataraj/MacCleanAI"
 
-  auto_updates true
   depends_on macos: ">= :sonoma"
 
   app "MacCleanAI.app"
