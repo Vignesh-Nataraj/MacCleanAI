@@ -110,12 +110,18 @@ struct SectionDetailView: View {
                     Text("Review each item before selecting it. Nothing is selected automatically.")
                         .font(.system(size: 9)).foregroundStyle(Theme.muted)
                     Spacer()
-                    Button(scanner.allSelectableFindingsSelected ? "Clear selection" : "Select all") {
-                        scanner.toggleAllSelectableFindings()
+                    Button(allVisibleFindingsSelected ? "Deselect all" : "Select all") {
+                        if allVisibleFindingsSelected {
+                            scanner.deselect(visibleSelectableFindings)
+                        } else {
+                            scanner.select(visibleSelectableFindings)
+                        }
                     }
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(section.colors.first ?? .white)
                     .buttonStyle(.plain)
+                    .disabled(visibleSelectableFindings.isEmpty)
+                    .help("Select or deselect the items currently shown")
                 }
             }
             HStack { Text(section == .applications ? "APP" : "NAME"); Spacer(); Text("STATUS").frame(width: 95, alignment: .leading); Text("SIZE").frame(width: 70, alignment: .trailing) }
@@ -164,7 +170,7 @@ struct SectionDetailView: View {
     }
 
     @ViewBuilder private var findingRows: some View {
-        let visible = scanner.findings.filter { (selectedFilter == "All items" || $0.category == selectedFilter) && matches("\($0.title) \($0.category) \($0.path)") }
+        let visible = visibleFindings
         if visible.isEmpty {
             GlassCard(padding: 22) {
                 VStack(spacing: 10) {
@@ -193,7 +199,10 @@ struct SectionDetailView: View {
                     } label: {
                         Image(systemName: "folder").font(.system(size: 10)).foregroundStyle(.white.opacity(0.72))
                             .frame(width: 23, height: 23).background(.white.opacity(0.05), in: Circle())
-                    }.buttonStyle(.plain).help("Show in Finder")
+                    }
+                    .buttonStyle(.plain)
+                    .help("Reveal this scanned item in Finder")
+                    .accessibilityLabel("Reveal \(finding.title) in Finder")
                     Button { onAskAI("Is this item safe to remove: \(finding.title) in category \(finding.category)?") } label: { Image(systemName: "sparkles").font(.system(size: 10)).foregroundStyle(Theme.assistant[0]).frame(width: 23, height: 23).background(.white.opacity(0.05), in: Circle()) }.buttonStyle(.plain)
                     Button { scanner.toggle(finding) } label: { Image(systemName: finding.category == "Trash" ? "minus.circle" : (scanner.selectedPaths.contains(finding.path) ? "checkmark.circle.fill" : "circle")).foregroundStyle(scanner.selectedPaths.contains(finding.path) ? (section.colors.first ?? .white) : .white.opacity(0.25)) }.buttonStyle(.plain).disabled(finding.category == "Trash")
                 }.padding(.horizontal, 10).frame(height: 59).background(.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 10))
@@ -284,6 +293,22 @@ struct SectionDetailView: View {
         case .copilot: "Apple’s on-device model is used when this Mac supports it; local guidance remains available otherwise."
         case .smartCare: ""
         }
+    }
+
+    private var visibleFindings: [ScanFinding] {
+        scanner.findings.filter {
+            (selectedFilter == "All items" || $0.category == selectedFilter)
+                && matches("\($0.title) \($0.category) \($0.path)")
+        }
+    }
+
+    private var visibleSelectableFindings: [ScanFinding] {
+        visibleFindings.filter { $0.category != "Trash" }
+    }
+
+    private var allVisibleFindingsSelected: Bool {
+        !visibleSelectableFindings.isEmpty
+            && visibleSelectableFindings.allSatisfy { scanner.selectedPaths.contains($0.path) }
     }
 
     private func matches(_ value: String) -> Bool {

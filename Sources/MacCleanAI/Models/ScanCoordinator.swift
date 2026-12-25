@@ -50,18 +50,12 @@ final class ScanCoordinator: ObservableObject {
         else { selectedPaths.insert(finding.path) }
     }
 
-    var selectableFindings: [ScanFinding] { findings.filter { $0.category != "Trash" } }
-
-    var allSelectableFindingsSelected: Bool {
-        !selectableFindings.isEmpty && selectableFindings.allSatisfy { selectedPaths.contains($0.path) }
+    func select(_ findings: [ScanFinding]) {
+        selectedPaths.formUnion(findings.filter { $0.category != "Trash" }.map(\.path))
     }
 
-    func toggleAllSelectableFindings() {
-        if allSelectableFindingsSelected {
-            selectedPaths.removeAll()
-        } else {
-            selectedPaths = Set(selectableFindings.map(\.path))
-        }
+    func deselect(_ findings: [ScanFinding]) {
+        selectedPaths.subtract(findings.map(\.path))
     }
 
     func startScan() {
